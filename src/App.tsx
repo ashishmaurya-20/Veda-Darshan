@@ -1,4 +1,4 @@
-import { useState, useEffect, Component, ErrorInfo, ReactNode } from 'react';
+import { useState, useEffect, useRef, Component, ErrorInfo, ReactNode } from 'react';
 import { fetchScriptureVerse, fetchVerseCount, SCRIPTURES, ScriptureVerse } from './services/scriptureService';
 import { useVerseAudio } from './services/useVerseAudio';
 import { 
@@ -22,9 +22,11 @@ import {
   VolumeX,
   Loader as LoaderIcon,
   Share2,
-  Check
+  Check,
+  Sparkles
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
+import { gsap } from 'gsap';
 
 // Error Boundary
 class ErrorBoundary extends Component<{ children: ReactNode }, { hasError: boolean }> {
@@ -512,6 +514,28 @@ function GitaApp() {
   const [verseError, setVerseError] = useState<string | null>(null);
   const [showDonateModal, setShowDonateModal] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
+  const mainContentRef = useRef<HTMLDivElement>(null);
+
+  // Passive scroll listener for header elevation & glassmorphism
+  useEffect(() => {
+    const handleScroll = () => {
+      setScrolled(window.scrollY > 20);
+    };
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, []);
+
+  // GSAP subtle entrance animation when scripture changes
+  useEffect(() => {
+    if (mainContentRef.current) {
+      gsap.fromTo(
+        mainContentRef.current,
+        { opacity: 0, y: 14 },
+        { opacity: 1, y: 0, duration: 0.5, ease: 'power2.out' }
+      );
+    }
+  }, [currentScripture.id]);
 
   // Audio hook — reads the verse aloud with a resonant Hindi voice
   const { audioState, toggle: toggleAudio, stop: stopAudio } = useVerseAudio();
@@ -725,124 +749,187 @@ function GitaApp() {
   }
 
   return (
-    <div className="min-h-dvh bg-orange-50 font-sans text-gray-900">
+    <div className="min-h-dvh bg-[#FDFBF7] font-sans text-stone-900 relative selection:bg-orange-200 selection:text-orange-950">
+      {/* ── Sacred Ambient Background Atmospherics ── */}
+      <div className="fixed inset-0 pointer-events-none overflow-hidden z-0" aria-hidden="true">
+        {/* Sacred warm aura at the top center */}
+        <div className="absolute -top-32 left-1/2 -translate-x-1/2 w-[720px] max-w-full h-[520px] bg-gradient-to-b from-orange-200/30 via-amber-100/25 to-transparent rounded-full blur-3xl animate-sacred-aura" />
+        {/* Soft golden corner glow */}
+        <div className="absolute -bottom-24 -right-24 w-96 h-96 bg-amber-100/20 rounded-full blur-3xl" />
+        {/* Gentle floating golden motes */}
+        <div className="absolute top-1/4 left-[12%] w-1.5 h-1.5 rounded-full bg-amber-400/40 animate-mote" style={{ animationDelay: '0s', animationDuration: '14s' }} />
+        <div className="absolute top-1/3 right-[15%] w-2 h-2 rounded-full bg-orange-400/35 animate-mote" style={{ animationDelay: '4s', animationDuration: '16s' }} />
+        <div className="absolute top-2/3 left-[22%] w-1.5 h-1.5 rounded-full bg-amber-500/30 animate-mote" style={{ animationDelay: '8s', animationDuration: '18s' }} />
+      </div>
+
       {/* Header */}
-      <header className="bg-white border-b border-orange-100 sticky top-0 z-40 px-3 sm:px-4 py-2 sm:py-3 flex items-center justify-between gap-2 shadow-sm">
-        <div className="flex items-center gap-2 min-w-0">
+      <header className={`sticky top-0 z-40 px-3 sm:px-6 py-2.5 sm:py-3.5 flex items-center justify-between gap-2 transition-all duration-300 ${
+        scrolled 
+          ? 'bg-white/85 backdrop-blur-md border-b border-orange-100/80 shadow-sm shadow-orange-950/5' 
+          : 'bg-white/60 backdrop-blur-sm border-b border-orange-100/50'
+      }`}>
+        <div className="flex items-center gap-2.5 min-w-0">
           <button 
             onClick={() => setShowSidebar(true)}
-            className="p-2 hover:bg-orange-50 rounded-full transition-colors md:hidden shrink-0"
+            className="p-2 hover:bg-orange-50 active:scale-95 rounded-full transition-all md:hidden shrink-0"
             aria-label="Open menu"
           >
-            <Menu className="w-6 h-6 text-orange-800" />
+            <Menu className="w-6 h-6 text-orange-900" />
           </button>
-          <div className="flex items-center gap-2 min-w-0">
-            <img src="/logo.png" alt="Veda Darshan Logo" className="w-8 h-8 sm:w-10 sm:h-10 rounded-full object-cover shadow-sm border border-orange-200 shrink-0" />
-            <h1 className="text-base sm:text-xl font-bold text-orange-900 tracking-tight truncate">Veda Darshan</h1>
+          <div className="flex items-center gap-2.5 min-w-0 group cursor-pointer" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}>
+            <div className="relative shrink-0">
+              <img 
+                src="/logo.png" 
+                alt="Veda Darshan Logo" 
+                className="w-8 h-8 sm:w-10 sm:h-10 rounded-full object-cover shadow-sm border border-orange-200 transition-transform duration-300 group-hover:scale-105" 
+              />
+              <div className="absolute inset-0 rounded-full ring-2 ring-orange-500/20 opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none" />
+            </div>
+            <div className="flex flex-col min-w-0">
+              <h1 className="text-base sm:text-xl font-bold text-orange-950 tracking-tight truncate font-serif">Veda Darshan</h1>
+              <span className="hidden sm:inline-block text-[10px] font-semibold text-orange-700/80 uppercase tracking-widest">Digital Spiritual Library</span>
+            </div>
           </div>
         </div>
 
-        <div className="flex items-center gap-1.5 sm:gap-4 shrink-0">
-          <button 
+        <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
+          <motion.button 
+            whileHover={{ scale: 1.02 }}
+            whileTap={{ scale: 0.97 }}
             onClick={() => setShowScriptureSelector(true)}
-            className="hidden sm:flex items-center gap-2 bg-orange-100 hover:bg-orange-200 text-orange-800 px-4 py-2 rounded-full font-bold transition-all max-w-[14rem]"
+            className="hidden sm:flex items-center gap-2 bg-orange-100/80 hover:bg-orange-200/80 text-orange-900 px-4 py-2 rounded-full font-bold text-sm transition-all border border-orange-200/60 shadow-sm max-w-[14rem]"
           >
-            <Library className="w-4 h-4 shrink-0" />
+            <Library className="w-4 h-4 shrink-0 text-orange-700" />
             <span className="truncate">{currentScripture.name}</span>
-          </button>
+          </motion.button>
 
           {username ? (
-            <div className="flex items-center gap-1 sm:gap-3">
+            <div className="flex items-center gap-1 sm:gap-2">
               <div className="hidden sm:flex flex-col items-end">
-                <span className="text-xs font-medium text-gray-500">Welcome</span>
-                <span className="text-sm font-semibold text-gray-800">{username}</span>
+                <span className="text-[11px] font-medium text-gray-400">Welcome</span>
+                <span className="text-sm font-semibold text-orange-950">{username}</span>
               </div>
-              <button 
+              <motion.button 
+                whileHover={{ scale: 1.05 }}
+                whileTap={{ scale: 0.95 }}
                 onClick={() => setShowHistoryModal(true)}
-                className="p-2 hover:bg-orange-50 text-orange-600 rounded-full transition-colors"
+                className="p-2 hover:bg-orange-50 text-orange-700 rounded-full transition-colors"
                 title="Reading History"
               >
                 <History className="w-5 h-5" />
-              </button>
-              <button 
+              </motion.button>
+              <motion.button 
+                whileHover={{ scale: 1.05 }}
+                whileTap={{ scale: 0.95 }}
                 onClick={handleLogout}
                 className="p-2 hover:bg-red-50 text-red-600 rounded-full transition-colors"
                 title="Logout"
               >
                 <LogOut className="w-5 h-5" />
-              </button>
+              </motion.button>
             </div>
           ) : (
-            <button 
+            <motion.button 
+              whileHover={{ scale: 1.03 }}
+              whileTap={{ scale: 0.97 }}
               onClick={() => setShowLoginModal(true)}
-              className="flex items-center gap-1.5 sm:gap-2 bg-orange-600 hover:bg-orange-700 text-white px-3 py-2 sm:px-4 rounded-full text-sm sm:text-base font-medium transition-all shadow-md hover:shadow-lg"
+              className="flex items-center gap-1.5 sm:gap-2 bg-gradient-to-r from-orange-600 to-orange-700 hover:from-orange-700 hover:to-orange-800 text-white px-3.5 py-2 sm:px-5 rounded-full text-sm font-semibold transition-all shadow-md shadow-orange-900/15"
             >
               <UserIcon className="w-4 h-4" />
-              Login
-            </button>
+              <span>Login</span>
+            </motion.button>
           )}
         </div>
       </header>
 
-      <div className="max-w-6xl mx-auto flex w-full min-w-0">
+      <div className="max-w-6xl mx-auto flex w-full min-w-0 relative z-10">
         {/* Sidebar (Desktop) */}
-        <aside className="hidden md:block w-60 lg:w-72 shrink-0 h-[calc(100dvh-64px)] sticky top-16 overflow-y-auto border-r border-orange-100 p-4 lg:p-6 bg-white/50">
-          <div className="mb-8">
-            <h2 className="text-sm font-bold text-orange-800 uppercase tracking-widest mb-4">Library</h2>
+        <aside className="hidden md:block w-64 lg:w-72 shrink-0 h-[calc(100dvh-64px)] sticky top-16 overflow-y-auto custom-scrollbar border-r border-orange-100/70 p-4 lg:p-5 bg-white/40 backdrop-blur-sm">
+          <div className="mb-6">
+            <div className="flex items-center gap-2 mb-3 px-2">
+              <BookOpen className="w-3.5 h-3.5 text-orange-600" />
+              <h2 className="text-xs font-bold text-orange-900/80 uppercase tracking-widest">Sacred Scriptures</h2>
+            </div>
             <div className="space-y-1">
-              {SCRIPTURES.map(s => (
-                <button
-                  key={s.id}
-                  onClick={() => {
-                    setCurrentScripture(s);
-                    setCurrentSection('1');
-                    setCurrentVerseNum('1');
-                  }}
-                  className={`w-full text-left px-4 py-2.5 rounded-lg text-sm font-medium transition-all ${
-                    currentScripture.id === s.id 
-                      ? 'bg-orange-600 text-white shadow-md' 
-                      : 'hover:bg-orange-100 text-gray-700'
-                  }`}
-                >
-                  {s.name}
-                </button>
-              ))}
+              {SCRIPTURES.map(s => {
+                const isActive = currentScripture.id === s.id;
+                return (
+                  <motion.button
+                    key={s.id}
+                    whileHover={{ x: 2 }}
+                    whileTap={{ scale: 0.98 }}
+                    onClick={() => {
+                      setCurrentScripture(s);
+                      setCurrentSection('1');
+                      setCurrentVerseNum('1');
+                    }}
+                    className={`w-full text-left px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all flex items-center justify-between gap-2 ${
+                      isActive 
+                        ? 'bg-gradient-to-r from-orange-600 to-orange-700 text-white font-semibold shadow-md shadow-orange-900/15' 
+                        : 'hover:bg-orange-100/60 text-stone-700 hover:text-orange-950'
+                    }`}
+                  >
+                    <span className="truncate">{s.name}</span>
+                    <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full shrink-0 ${
+                      isActive ? 'bg-white/20 text-white' : 'bg-orange-100/60 text-orange-800'
+                    }`}>
+                      {s.sections} {s.sectionLabel}s
+                    </span>
+                  </motion.button>
+                );
+              })}
             </div>
           </div>
 
-          <h2 className="text-sm font-bold text-orange-800 uppercase tracking-widest mb-4">{currentScripture.sectionLabel}s</h2>
-          <div className="space-y-1">
-            {Array.from({ length: currentScripture.sections }, (_, i) => (i + 1).toString()).map(sec => (
-              <button
-                key={sec}
-                onClick={() => {
-                  setCurrentSection(sec);
-                  setCurrentVerseNum('1');
-                }}
-                className={`w-full text-left px-4 py-2.5 rounded-lg text-sm font-medium transition-all ${
-                  currentSection === sec 
-                    ? 'bg-orange-100 text-orange-800 font-bold' 
-                    : 'hover:bg-orange-50 text-gray-700'
-                }`}
-              >
-                {currentScripture.sectionLabel} {sec}
-              </button>
-            ))}
+          <div className="pt-2 border-t border-orange-100/70">
+            <h2 className="text-xs font-bold text-orange-900/80 uppercase tracking-widest mb-3 px-2">
+              {currentScripture.sectionLabel}s
+            </h2>
+            <div className="grid grid-cols-2 gap-1.5">
+              {Array.from({ length: currentScripture.sections }, (_, i) => (i + 1).toString()).map(sec => {
+                const isActive = currentSection === sec;
+                return (
+                  <motion.button
+                    key={sec}
+                    whileHover={{ scale: 1.02 }}
+                    whileTap={{ scale: 0.97 }}
+                    onClick={() => {
+                      setCurrentSection(sec);
+                      setCurrentVerseNum('1');
+                    }}
+                    className={`text-center px-2 py-2 rounded-xl text-xs font-bold transition-all border ${
+                      isActive 
+                        ? 'bg-orange-100 text-orange-900 border-orange-300 font-extrabold shadow-sm' 
+                        : 'bg-white/70 hover:bg-orange-50 text-stone-600 border-transparent hover:border-orange-100'
+                    }`}
+                  >
+                    {currentScripture.sectionLabel} {sec}
+                  </motion.button>
+                );
+              })}
+            </div>
           </div>
         </aside>
 
         {/* Main Content */}
-        <main className="flex-1 min-w-0 w-full p-3 sm:p-4 md:p-8 lg:p-10">
+        <main ref={mainContentRef} className="flex-1 min-w-0 w-full p-3 sm:p-5 md:p-8 lg:p-10">
           <div className="max-w-2xl mx-auto w-full min-w-0">
             {/* Navigation Info */}
-            <div className="flex flex-wrap items-end justify-between gap-3 mb-4 sm:mb-8">
+            <div className="flex flex-wrap items-end justify-between gap-3 mb-4 sm:mb-6">
               <div className="flex flex-col min-w-0">
-                <span className="text-orange-600 font-bold text-xs sm:text-sm uppercase tracking-widest">{currentScripture.name}</span>
-                <h2 className="text-xl sm:text-2xl font-extrabold text-gray-900">{currentScripture.sectionLabel} {currentSection}, Verse {currentVerseNum}</h2>
+                <div className="flex items-center gap-1.5 mb-1">
+                  <span className="w-1.5 h-1.5 rounded-full bg-orange-600 animate-pulse" />
+                  <span className="text-orange-700 font-bold text-xs sm:text-sm uppercase tracking-widest font-mono">
+                    {currentScripture.name}
+                  </span>
+                </div>
+                <h2 className="text-xl sm:text-2xl font-extrabold text-stone-900 tracking-tight font-serif">
+                  {currentScripture.sectionLabel} {currentSection}, Verse {currentVerseNum}
+                </h2>
               </div>
               {userData?.lastRead && (
-                <div className="flex items-center gap-2 text-xs bg-orange-100 text-orange-800 px-3 py-1.5 rounded-full font-medium max-w-full">
-                  <History className="w-3 h-3 shrink-0" />
+                <div className="flex items-center gap-2 text-xs bg-orange-100/80 text-orange-900 px-3 py-1.5 rounded-full font-medium max-w-full border border-orange-200/50 shadow-xs">
+                  <History className="w-3 h-3 shrink-0 text-orange-700" />
                   <span className="truncate">Last read: {SCRIPTURES.find(s => s.id === userData.lastRead.scriptureId)?.name}, {userData.lastRead.section}:{userData.lastRead.verse}</span>
                 </div>
               )}
@@ -852,66 +939,103 @@ function GitaApp() {
             <AnimatePresence mode="wait">
               <motion.div
                 key={`${currentScripture.id}-${currentSection}-${currentVerseNum}`}
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -20 }}
-                className="bg-white rounded-3xl shadow-xl shadow-orange-200/50 border border-orange-100 w-full max-w-full"
+                initial={{ opacity: 0, y: 14, filter: 'blur(3px)' }}
+                animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
+                exit={{ opacity: 0, y: -12, filter: 'blur(3px)' }}
+                transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
+                className="bg-white/90 backdrop-blur-sm rounded-3xl shadow-xl shadow-orange-900/5 border border-orange-100/90 w-full max-w-full overflow-hidden transition-shadow duration-300 hover:shadow-2xl hover:shadow-orange-900/10"
               >
-                <div className="p-4 sm:p-8 md:p-12">
+                <div className="p-5 sm:p-8 md:p-12">
                   {fetchingVerse ? (
                     <div className="py-20 flex flex-col items-center justify-center gap-4">
-                      <Loader2 className="w-10 h-10 text-orange-400 animate-spin" />
-                      <p className="text-orange-800 font-medium animate-pulse">Fetching divine wisdom...</p>
+                      <div className="relative">
+                        <div className="w-12 h-12 rounded-full border-2 border-orange-200 border-t-orange-600 animate-spin" />
+                        <span className="absolute inset-0 flex items-center justify-center text-xs text-orange-600 font-serif">ॐ</span>
+                      </div>
+                      <p className="text-orange-900 font-medium animate-pulse text-sm">Revealing sacred wisdom...</p>
                     </div>
                   ) : verse ? (
-                    <div className="space-y-6 sm:space-y-10">
-                      <div className="text-center">
-                        <p className="verse-copy text-[1.35rem] sm:text-3xl md:text-4xl font-serif text-orange-900 leading-relaxed mb-4 sm:mb-6">
+                    <div className="space-y-6 sm:space-y-8">
+                      {/* Sanskrit Sloka */}
+                      <motion.div 
+                        initial={{ opacity: 0, y: 8 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ delay: 0.05, duration: 0.35 }}
+                        className="text-center"
+                      >
+                        <p className="sanskrit-verse text-[1.4rem] sm:text-2xl md:text-3xl text-orange-950 font-medium leading-[2.1] tracking-wide mb-4 select-text">
                           {verse.sanskrit}
                         </p>
                         {verse.transliteration && (
-                          <p className="verse-copy text-sm sm:text-base md:text-lg text-gray-500 italic font-sans leading-relaxed">
+                          <motion.p 
+                            initial={{ opacity: 0 }}
+                            animate={{ opacity: 1 }}
+                            transition={{ delay: 0.12, duration: 0.35 }}
+                            className="text-sm sm:text-base md:text-lg text-amber-900/75 italic font-sans leading-relaxed tracking-wide select-text max-w-xl mx-auto"
+                          >
                             {verse.transliteration}
-                          </p>
+                          </motion.p>
                         )}
+                      </motion.div>
+                      
+                      {/* Sacred Divider with central ॐ */}
+                      <div className="relative flex items-center justify-center my-6 sm:my-8" aria-hidden="true">
+                        <div className="h-px bg-gradient-to-r from-transparent via-orange-300/80 to-transparent w-full" />
+                        <div className="absolute bg-[#FDFBF7] px-3 text-orange-600/70 text-sm font-serif select-none border border-orange-200/60 rounded-full py-0.5">
+                          ॐ
+                        </div>
                       </div>
                       
-                      <div className="h-px bg-gradient-to-r from-transparent via-orange-200 to-transparent" />
-                      
-                      <div>
-                        <h3 className="text-xs font-bold text-orange-800 uppercase tracking-widest mb-3 sm:mb-4">English Meaning</h3>
-                        <p className="verse-copy text-base sm:text-lg md:text-xl text-gray-800 leading-relaxed font-medium">
+                      {/* English Meaning */}
+                      <motion.div 
+                        initial={{ opacity: 0, y: 8 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ delay: 0.18, duration: 0.35 }}
+                        className="bg-orange-50/50 rounded-2xl p-4 sm:p-6 border border-orange-100/70"
+                      >
+                        <div className="flex items-center gap-2 mb-2 sm:mb-3">
+                          <span className="w-1.5 h-1.5 rounded-full bg-orange-600" />
+                          <h3 className="text-xs font-bold text-orange-900 uppercase tracking-widest font-mono">
+                            English Translation
+                          </h3>
+                        </div>
+                        <p className="text-base sm:text-lg md:text-xl text-stone-800 leading-relaxed font-sans font-normal select-text">
                           {verse.english}
                         </p>
-                      </div>
+                      </motion.div>
                     </div>
                   ) : (
                     <div className="py-20 text-center">
-                      <p className="text-gray-500">{verseError || "Unable to load verse. Please try again."}</p>
+                      <p className="text-stone-500">{verseError || "Unable to load verse. Please try again."}</p>
                     </div>
                   )}
                 </div>
 
                 {/* Footer Controls */}
-                <div className="sticky bottom-0 z-30 bg-orange-50/95 backdrop-blur-sm border-t border-orange-100 px-2 py-3 sm:p-6 flex items-center justify-between gap-1 sm:gap-2 rounded-b-3xl">
-                  <button
+                <div className="sticky bottom-0 z-20 bg-white/95 backdrop-blur-md border-t border-orange-100/80 px-3 py-3 sm:px-6 sm:py-4 flex items-center justify-between gap-2 rounded-b-3xl">
+                  <motion.button
+                    whileHover={{ scale: 1.03 }}
+                    whileTap={{ scale: 0.95 }}
                     onClick={prevVerse}
-                    className="flex items-center gap-1 sm:gap-2 px-2 sm:px-4 py-2 rounded-xl hover:bg-orange-100 text-orange-800 font-bold transition-all disabled:opacity-30 shrink-0"
                     disabled={currentSection === '1' && currentVerseNum === '1'}
+                    className="flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-2 rounded-xl text-orange-900 font-semibold text-sm hover:bg-orange-100/70 transition-all disabled:opacity-30 disabled:pointer-events-none shrink-0"
+                    aria-label="Previous verse"
                   >
                     <ChevronLeft className="w-5 h-5" />
                     <span className="hidden sm:inline">Previous</span>
-                  </button>
+                  </motion.button>
                   
                   <div className="flex items-center gap-2 sm:gap-3 min-w-0">
                     {/* Verse counter */}
-                    <span className="text-xs sm:text-sm font-bold text-orange-900 tabular-nums whitespace-nowrap">
+                    <span className="text-xs sm:text-sm font-bold text-orange-950 tabular-nums whitespace-nowrap px-2.5 py-1 bg-orange-50/80 rounded-full border border-orange-200/50">
                       {currentVerseNum} / {maxVerses}
                     </span>
 
                     {/* ── Audio Button ── */}
                     {verse && (
-                      <button
+                      <motion.button
+                        whileHover={{ scale: 1.06 }}
+                        whileTap={{ scale: 0.94 }}
                         onClick={() => {
                           const text = verse.sanskrit;
                           toggleAudio(text);
@@ -922,29 +1046,30 @@ function GitaApp() {
                           audioState === 'loading' ? 'Loading voice...' :
                           'Listen to verse recitation'
                         }
+                        aria-label="Listen to verse recitation"
                         className={`
-                          relative flex items-center justify-center w-10 h-10 sm:w-12 sm:h-12 rounded-full shrink-0
-                          font-bold transition-all duration-200 shadow-md
+                          relative flex items-center justify-center w-11 h-11 sm:w-12 sm:h-12 rounded-full shrink-0
+                          font-bold transition-all duration-300 shadow-md
                           ${audioState === 'playing'
-                            ? 'bg-orange-600 text-white shadow-orange-300 scale-105'
+                            ? 'bg-gradient-to-r from-orange-600 to-orange-700 text-white shadow-orange-900/25 scale-105'
                             : audioState === 'paused'
-                              ? 'bg-orange-400 text-white shadow-orange-200'
+                              ? 'bg-amber-500 text-white shadow-amber-900/20'
                               : audioState === 'loading'
-                                ? 'bg-orange-100 text-orange-400 cursor-wait'
+                                ? 'bg-orange-100 text-orange-500 cursor-wait'
                                 : audioState === 'error'
                                   ? 'bg-red-100 text-red-500'
-                                  : 'bg-white text-orange-600 hover:bg-orange-600 hover:text-white hover:scale-110 border border-orange-200'
+                                  : 'bg-white text-orange-700 hover:bg-orange-600 hover:text-white border border-orange-200/90 shadow-sm'
                           }
                         `}
                       >
-                        {/* Ripple ring when playing */}
+                        {/* Ambient pulsing ring when playing */}
                         {audioState === 'playing' && (
-                          <span className="absolute inset-0 rounded-full bg-orange-400 opacity-30 animate-ping" />
+                          <span className="absolute inset-0 rounded-full border-2 border-orange-500 animate-audio-ring pointer-events-none" />
                         )}
                         {audioState === 'loading' ? (
                           <LoaderIcon className="w-5 h-5 animate-spin" />
                         ) : audioState === 'playing' ? (
-                          <span className="flex items-end gap-0.5 h-5">
+                          <span className="flex items-end gap-0.5 h-4.5">
                             <span className="audio-wave-bar h-2" />
                             <span className="audio-wave-bar h-4" />
                             <span className="audio-wave-bar h-3" />
@@ -955,20 +1080,23 @@ function GitaApp() {
                         ) : (
                           <Volume2 className="w-5 h-5" />
                         )}
-                      </button>
+                      </motion.button>
                     )}
 
                     {/* ── Share Verse Button ── */}
                     {verse && (
-                      <button
+                      <motion.button
+                        whileHover={{ scale: 1.06 }}
+                        whileTap={{ scale: 0.94 }}
                         onClick={handleShareVerse}
                         title={copiedLink ? "Link copied to clipboard!" : "Share this verse"}
+                        aria-label="Share verse link"
                         className={`
-                          relative flex items-center justify-center w-10 h-10 sm:w-12 sm:h-12 rounded-full shrink-0
-                          font-bold transition-all duration-200 shadow-md border
+                          relative flex items-center justify-center w-11 h-11 sm:w-12 sm:h-12 rounded-full shrink-0
+                          font-bold transition-all duration-300 shadow-md border
                           ${copiedLink
-                            ? 'bg-green-600 text-white border-green-600 scale-105 shadow-green-200'
-                            : 'bg-white text-orange-600 hover:bg-orange-600 hover:text-white hover:scale-110 border-orange-200'
+                            ? 'bg-emerald-600 text-white border-emerald-600 scale-105 shadow-emerald-900/20'
+                            : 'bg-white text-orange-700 hover:bg-orange-600 hover:text-white border-orange-200/90 shadow-sm'
                           }
                         `}
                       >
@@ -977,38 +1105,46 @@ function GitaApp() {
                         ) : (
                           <Share2 className="w-5 h-5" />
                         )}
-                      </button>
+                      </motion.button>
                     )}
                   </div>
 
-                  <button
+                  <motion.button
+                    whileHover={{ scale: 1.03 }}
+                    whileTap={{ scale: 0.95 }}
                     onClick={nextVerse}
-                    className="flex items-center gap-1 sm:gap-2 px-2 sm:px-4 py-2 rounded-xl hover:bg-orange-100 text-orange-800 font-bold transition-all disabled:opacity-30 shrink-0"
+                    className="flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-2 rounded-xl text-orange-900 font-semibold text-sm hover:bg-orange-100/70 transition-all disabled:opacity-30 disabled:pointer-events-none shrink-0"
                     disabled={parseInt(currentSection) === currentScripture.sections && parseInt(currentVerseNum) === maxVerses}
+                    aria-label="Next verse"
                   >
                     <span className="hidden sm:inline">Next</span>
                     <ChevronRight className="w-5 h-5" />
-                  </button>
+                  </motion.button>
                 </div>
               </motion.div>
             </AnimatePresence>
 
-            {/* Verse Selector */}
-            <div className="mt-6 sm:mt-8 flex flex-wrap justify-center gap-1.5 sm:gap-2 max-w-full">
-              {Array.from({ length: Math.min(maxVerses, 100) }, (_, i) => (i + 1).toString()).map(v => (
-                <button
-                  key={v}
-                  onClick={() => setCurrentVerseNum(v)}
-                  className={`w-9 h-9 sm:w-10 sm:h-10 rounded-lg text-xs font-bold transition-all ${
-                    currentVerseNum === v 
-                      ? 'bg-orange-600 text-white shadow-md' 
-                      : 'bg-white hover:bg-orange-100 text-gray-600 border border-orange-50'
-                  }`}
-                >
-                  {v}
-                </button>
-              ))}
-              {maxVerses > 100 && <span className="text-gray-400 self-center px-2">...</span>}
+            {/* Verse Selector Grid */}
+            <div className="mt-8 sm:mt-10 flex flex-wrap justify-center gap-1.5 sm:gap-2 max-w-full">
+              {Array.from({ length: Math.min(maxVerses, 100) }, (_, i) => (i + 1).toString()).map(v => {
+                const isActive = currentVerseNum === v;
+                return (
+                  <motion.button
+                    key={v}
+                    whileHover={{ scale: 1.08 }}
+                    whileTap={{ scale: 0.92 }}
+                    onClick={() => setCurrentVerseNum(v)}
+                    className={`w-9 h-9 sm:w-10 sm:h-10 rounded-xl text-xs font-bold transition-all ${
+                      isActive 
+                        ? 'bg-gradient-to-r from-orange-600 to-orange-700 text-white shadow-md shadow-orange-900/20 ring-2 ring-orange-400/50' 
+                        : 'bg-white/80 hover:bg-orange-100/80 text-stone-700 border border-orange-100/80 hover:border-orange-300'
+                    }`}
+                  >
+                    {v}
+                  </motion.button>
+                );
+              })}
+              {maxVerses > 100 && <span className="text-stone-400 self-center px-2">...</span>}
             </div>
           </div>
         </main>
@@ -1157,68 +1293,89 @@ function GitaApp() {
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               onClick={() => setShowSidebar(false)}
-              className="fixed inset-0 bg-black/40 backdrop-blur-sm z-50 md:hidden"
+              className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 md:hidden"
             />
             <motion.aside
               initial={{ x: '-100%' }}
               animate={{ x: 0 }}
               exit={{ x: '-100%' }}
-              transition={{ type: 'spring', damping: 25, stiffness: 200 }}
-              className="fixed top-0 left-0 bottom-0 w-[min(20rem,100%)] bg-white z-[60] shadow-2xl md:hidden flex flex-col"
+              transition={{ type: 'spring', damping: 26, stiffness: 220 }}
+              className="fixed top-0 left-0 bottom-0 w-[min(21rem,88vw)] bg-[#FDFBF7] z-[60] shadow-2xl md:hidden flex flex-col border-r border-orange-100"
             >
-              <div className="p-6 border-b border-orange-50 flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <img src="/logo.png" alt="Veda Darshan" className="w-6 h-6 rounded-full object-cover border border-orange-200" />
-                  <span className="font-bold text-orange-900">Navigation</span>
+              <div className="p-5 border-b border-orange-100/80 flex items-center justify-between bg-white/70">
+                <div className="flex items-center gap-2.5">
+                  <img src="/logo.png" alt="Veda Darshan" className="w-7 h-7 rounded-full object-cover border border-orange-200" />
+                  <span className="font-bold text-orange-950 font-serif">Veda Darshan</span>
                 </div>
-                <button onClick={() => setShowSidebar(false)} className="p-2 hover:bg-orange-50 rounded-full">
-                  <X className="w-5 h-5 text-gray-500" />
+                <button 
+                  onClick={() => setShowSidebar(false)} 
+                  className="p-2 hover:bg-orange-100/60 active:scale-95 rounded-full transition-all text-stone-600"
+                  aria-label="Close sidebar"
+                >
+                  <X className="w-5 h-5" />
                 </button>
               </div>
-              <div className="flex-1 overflow-y-auto p-4 space-y-6">
+              <div className="flex-1 overflow-y-auto custom-scrollbar p-4 space-y-6">
                 <div>
-                  <h3 className="text-xs font-bold text-orange-800 uppercase tracking-widest mb-4 px-4">Scriptures</h3>
+                  <h3 className="text-xs font-bold text-orange-900/80 uppercase tracking-widest mb-3 px-3">
+                    Sacred Scriptures
+                  </h3>
                   <div className="space-y-1">
-                    {SCRIPTURES.map(s => (
-                      <button
-                        key={s.id}
-                        onClick={() => {
-                          setCurrentScripture(s);
-                          setCurrentSection('1');
-                          setCurrentVerseNum('1');
-                          setShowSidebar(false);
-                        }}
-                        className={`w-full text-left px-4 py-3 rounded-xl text-sm font-bold transition-all ${
-                          currentScripture.id === s.id 
-                            ? 'bg-orange-600 text-white' 
-                            : 'hover:bg-orange-50 text-gray-700'
-                        }`}
-                      >
-                        {s.name}
-                      </button>
-                    ))}
+                    {SCRIPTURES.map(s => {
+                      const isActive = currentScripture.id === s.id;
+                      return (
+                        <motion.button
+                          key={s.id}
+                          whileTap={{ scale: 0.98 }}
+                          onClick={() => {
+                            setCurrentScripture(s);
+                            setCurrentSection('1');
+                            setCurrentVerseNum('1');
+                            setShowSidebar(false);
+                          }}
+                          className={`w-full text-left px-3.5 py-3 rounded-xl text-sm font-semibold transition-all flex items-center justify-between gap-2 ${
+                            isActive 
+                              ? 'bg-gradient-to-r from-orange-600 to-orange-700 text-white shadow-md shadow-orange-900/15' 
+                              : 'hover:bg-orange-100/60 text-stone-700'
+                          }`}
+                        >
+                          <span className="truncate">{s.name}</span>
+                          <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full shrink-0 ${
+                            isActive ? 'bg-white/20 text-white' : 'bg-orange-100/70 text-orange-900'
+                          }`}>
+                            {s.sections} {s.sectionLabel}s
+                          </span>
+                        </motion.button>
+                      );
+                    })}
                   </div>
                 </div>
-                <div>
-                  <h3 className="text-xs font-bold text-orange-800 uppercase tracking-widest mb-4 px-4">{currentScripture.sectionLabel}s</h3>
-                  <div className="space-y-1">
-                    {Array.from({ length: currentScripture.sections }, (_, i) => (i + 1).toString()).map(sec => (
-                      <button
-                        key={sec}
-                        onClick={() => {
-                          setCurrentSection(sec);
-                          setCurrentVerseNum('1');
-                          setShowSidebar(false);
-                        }}
-                        className={`w-full text-left px-4 py-3 rounded-xl text-sm font-bold transition-all ${
-                          currentSection === sec 
-                            ? 'bg-orange-100 text-orange-800' 
-                            : 'hover:bg-orange-50 text-gray-700'
-                        }`}
-                      >
-                        {currentScripture.sectionLabel} {sec}
-                      </button>
-                    ))}
+                <div className="pt-2 border-t border-orange-100/70">
+                  <h3 className="text-xs font-bold text-orange-900/80 uppercase tracking-widest mb-3 px-3">
+                    {currentScripture.sectionLabel}s
+                  </h3>
+                  <div className="grid grid-cols-3 gap-1.5">
+                    {Array.from({ length: currentScripture.sections }, (_, i) => (i + 1).toString()).map(sec => {
+                      const isActive = currentSection === sec;
+                      return (
+                        <motion.button
+                          key={sec}
+                          whileTap={{ scale: 0.95 }}
+                          onClick={() => {
+                            setCurrentSection(sec);
+                            setCurrentVerseNum('1');
+                            setShowSidebar(false);
+                          }}
+                          className={`text-center py-2.5 rounded-xl text-xs font-bold transition-all border ${
+                            isActive 
+                              ? 'bg-orange-100 text-orange-950 border-orange-300 font-extrabold shadow-xs' 
+                              : 'bg-white hover:bg-orange-50 text-stone-600 border-orange-50'
+                          }`}
+                        >
+                          {sec}
+                        </motion.button>
+                      );
+                    })}
                   </div>
                 </div>
               </div>
@@ -1239,36 +1396,52 @@ function GitaApp() {
               className="absolute inset-0 bg-black/60 backdrop-blur-md"
             />
             <motion.div
-              initial={{ scale: 0.9, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 0.9, opacity: 0 }}
-              className="relative bg-white w-full max-w-lg rounded-3xl shadow-2xl overflow-hidden"
+              initial={{ scale: 0.92, opacity: 0, y: 15 }}
+              animate={{ scale: 1, opacity: 1, y: 0 }}
+              exit={{ scale: 0.92, opacity: 0, y: 15 }}
+              transition={{ type: 'spring', damping: 25, stiffness: 220 }}
+              className="relative bg-[#FDFBF7] w-full max-w-lg rounded-3xl shadow-2xl overflow-hidden border border-orange-100"
             >
-              <div className="p-6 border-b border-orange-50 flex items-center justify-between">
-                <h2 className="text-xl font-bold text-orange-900">Select Scripture</h2>
-                <button onClick={() => setShowScriptureSelector(false)} className="p-2 hover:bg-orange-50 rounded-full">
-                  <X className="w-5 h-5 text-gray-500" />
+              <div className="p-5 sm:p-6 border-b border-orange-100/80 flex items-center justify-between bg-white/70">
+                <div className="flex items-center gap-2">
+                  <Library className="w-5 h-5 text-orange-600" />
+                  <h2 className="text-xl font-bold text-orange-950 font-serif">Select Scripture</h2>
+                </div>
+                <button 
+                  onClick={() => setShowScriptureSelector(false)} 
+                  className="p-2 hover:bg-orange-100/60 active:scale-95 rounded-full text-stone-500 transition-all"
+                  aria-label="Close modal"
+                >
+                  <X className="w-5 h-5" />
                 </button>
               </div>
-              <div className="p-4 grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-[60vh] overflow-y-auto">
-                {SCRIPTURES.map(s => (
-                  <button
-                    key={s.id}
-                    onClick={() => {
-                      setCurrentScripture(s);
-                      setCurrentSection('1');
-                      setCurrentVerseNum('1');
-                      setShowScriptureSelector(false);
-                    }}
-                    className={`text-left px-4 py-4 rounded-2xl transition-all border ${
-                      currentScripture.id === s.id 
-                        ? 'bg-orange-600 text-white border-orange-600 shadow-lg' 
-                        : 'bg-orange-50 hover:bg-orange-100 text-orange-900 border-orange-100'
-                    }`}
-                  >
-                    <span className="font-bold">{s.name}</span>
-                  </button>
-                ))}
+              <div className="p-4 sm:p-5 grid grid-cols-1 sm:grid-cols-2 gap-2.5 max-h-[62vh] overflow-y-auto custom-scrollbar">
+                {SCRIPTURES.map(s => {
+                  const isActive = currentScripture.id === s.id;
+                  return (
+                    <motion.button
+                      key={s.id}
+                      whileHover={{ scale: 1.02 }}
+                      whileTap={{ scale: 0.98 }}
+                      onClick={() => {
+                        setCurrentScripture(s);
+                        setCurrentSection('1');
+                        setCurrentVerseNum('1');
+                        setShowScriptureSelector(false);
+                      }}
+                      className={`text-left p-4 rounded-2xl transition-all border flex flex-col justify-between gap-1.5 ${
+                        isActive 
+                          ? 'bg-gradient-to-r from-orange-600 to-orange-700 text-white border-orange-600 shadow-md shadow-orange-900/20' 
+                          : 'bg-white hover:bg-orange-50/80 text-orange-950 border-orange-100 hover:border-orange-200 shadow-xs'
+                      }`}
+                    >
+                      <span className="font-bold text-sm sm:text-base leading-snug">{s.name}</span>
+                      <span className={`text-[11px] font-medium ${isActive ? 'text-white/80' : 'text-stone-500'}`}>
+                        {s.sections} {s.sectionLabel}s
+                      </span>
+                    </motion.button>
+                  );
+                })}
               </div>
             </motion.div>
           </div>
