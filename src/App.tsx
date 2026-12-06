@@ -22,7 +22,8 @@ import {
   VolumeX,
   Loader as LoaderIcon,
   Share2,
-  Check
+  Check,
+  FileText
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 
@@ -299,6 +300,203 @@ function HistoryModal({ history, onClose, onSelect }: {
   );
 }
 
+type LegalTab = 'privacy' | 'terms';
+
+function LegalModal({
+  activeTab,
+  onTabChange,
+  onClose
+}: {
+  activeTab: LegalTab;
+  onTabChange: (tab: LegalTab) => void;
+  onClose: () => void;
+}) {
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [onClose]);
+
+  return (
+    <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
+      <motion.div
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        exit={{ opacity: 0 }}
+        onClick={onClose}
+        className="absolute inset-0 bg-black/60 backdrop-blur-md"
+      />
+      <motion.div
+        initial={{ scale: 0.9, opacity: 0, y: 20 }}
+        animate={{ scale: 1, opacity: 1, y: 0 }}
+        exit={{ scale: 0.9, opacity: 0, y: 20 }}
+        className="relative bg-white w-full max-w-2xl rounded-3xl shadow-2xl overflow-hidden flex flex-col max-h-[85dvh]"
+      >
+        {/* Header */}
+        <div className="p-5 sm:p-6 border-b border-orange-100 flex items-center justify-between bg-white sticky top-0 z-10">
+          <div className="flex items-center gap-3">
+            <FileText className="w-6 h-6 text-orange-600 shrink-0" />
+            <div>
+              <h2 className="text-lg sm:text-xl font-bold text-gray-900">
+                {activeTab === 'privacy' ? 'Privacy Policy' : 'Terms & Conditions'}
+              </h2>
+              <p className="text-xs text-gray-400">Veda Darshan · Last updated December 2026</p>
+            </div>
+          </div>
+          <button
+            onClick={onClose}
+            className="p-2 hover:bg-orange-50 rounded-full transition-colors"
+            aria-label="Close"
+          >
+            <X className="w-5 h-5 text-gray-500" />
+          </button>
+        </div>
+
+        {/* Tab Switcher */}
+        <div className="px-5 sm:px-6 pt-3 pb-2 bg-orange-50/50 border-b border-orange-100 flex gap-2">
+          <button
+            type="button"
+            onClick={() => onTabChange('privacy')}
+            className={`px-4 py-2 rounded-full text-xs sm:text-sm font-bold transition-all ${
+              activeTab === 'privacy'
+                ? 'bg-orange-600 text-white shadow-sm'
+                : 'text-orange-800 hover:bg-orange-100'
+            }`}
+          >
+            Privacy Policy
+          </button>
+          <button
+            type="button"
+            onClick={() => onTabChange('terms')}
+            className={`px-4 py-2 rounded-full text-xs sm:text-sm font-bold transition-all ${
+              activeTab === 'terms'
+                ? 'bg-orange-600 text-white shadow-sm'
+                : 'text-orange-800 hover:bg-orange-100'
+            }`}
+          >
+            Terms &amp; Conditions
+          </button>
+        </div>
+
+        {/* Scrollable Content */}
+        <div className="flex-1 overflow-y-auto p-5 sm:p-6 space-y-5 text-sm text-gray-700 leading-relaxed">
+          {activeTab === 'privacy' ? (
+            <>
+              <p>
+                Welcome to <strong>Veda Darshan</strong> (<strong>veda-darshan.com</strong>). Your privacy is important to us.
+                This Privacy Policy explains what information is collected when you read scriptures, create an optional account,
+                or listen to verse recitations on our website.
+              </p>
+
+              <section className="space-y-1.5">
+                <h3 className="font-bold text-orange-900 text-base">1. Information We Collect</h3>
+                <p>
+                  <strong>Anonymous Reading:</strong> You can read the Bhagavad Gita, Vedas, and Upanishads freely without creating an account or providing personal information.
+                </p>
+                <p>
+                  <strong>Optional Accounts &amp; Reading History:</strong> If you choose to register, we store your chosen username, email address, and encrypted password (protected with salted <code>scrypt</code> hashing) solely to maintain your reading bookmark and recent verse history.
+                </p>
+                <p>
+                  <strong>Browser Storage:</strong> When signed in, your browser’s <code>localStorage</code> stores your username so your reading session stays active between visits.
+                </p>
+              </section>
+
+              <section className="space-y-1.5">
+                <h3 className="font-bold text-orange-900 text-base">2. Analytics &amp; Cookies</h3>
+                <p>
+                  We use <strong>Google Analytics</strong> to understand aggregate visitor traffic and improve website performance. Google Analytics may collect anonymized technical details (such as pages visited, browser/device type, and approximate region) using cookies in accordance with Google’s Privacy Policy.
+                </p>
+              </section>
+
+              <section className="space-y-1.5">
+                <h3 className="font-bold text-orange-900 text-base">3. Audio Recitation (Text-to-Speech)</h3>
+                <p>
+                  Verse audio uses your browser’s built-in speech synthesis where supported. When server-side recitation fallback is used, only the selected Sanskrit verse text is sent to our TTS endpoint (<code>/api/tts</code>) to return spoken audio. We do not access your microphone or store voice data.
+                </p>
+              </section>
+
+              <section className="space-y-1.5">
+                <h3 className="font-bold text-orange-900 text-base">4. Donations &amp; External Links</h3>
+                <p>
+                  Voluntary donations are completed externally using your own UPI/payment application via the displayed QR code. Veda Darshan does not collect, process, or store bank, card, or UPI credentials. Our footer also contains links to our official YouTube, Instagram, Facebook, and X pages, each governed by its own privacy policy.
+                </p>
+              </section>
+
+              <section className="space-y-1.5">
+                <h3 className="font-bold text-orange-900 text-base">5. Data Security &amp; Your Choices</h3>
+                <p>
+                  We do not sell, rent, or trade your information to third parties. Passwords are encrypted using salted <code>scrypt</code> hashing and verified with constant-time comparison. You can sign out or clear browser storage/cookies at any time, or reach out through our official social channels linked in the footer for privacy inquiries.
+                </p>
+              </section>
+            </>
+          ) : (
+            <>
+              <p>
+                By accessing or using <strong>Veda Darshan</strong> (<strong>veda-darshan.com</strong>), you agree to be bound by these Terms &amp; Conditions. If you do not agree with any part of these terms, please discontinue using the website.
+              </p>
+
+              <section className="space-y-1.5">
+                <h3 className="font-bold text-orange-900 text-base">1. Purpose &amp; Permitted Use</h3>
+                <p>
+                  Veda Darshan is a free digital library created for educational, cultural, and personal spiritual study of ancient Indian texts—including the Bhagavad Gita, Rigveda, Samaveda, Yajurveda, Atharvaveda, and major Upanishads.
+                </p>
+              </section>
+
+              <section className="space-y-1.5">
+                <h3 className="font-bold text-orange-900 text-base">2. User Accounts &amp; Conduct</h3>
+                <p>
+                  Creating an account is optional. You are responsible for keeping your login details confidential. You agree not to misuse the platform, attempt unauthorized access to restricted routes or admin endpoints, send automated traffic that degrades service availability, or abuse API endpoints.
+                </p>
+              </section>
+
+              <section className="space-y-1.5">
+                <h3 className="font-bold text-orange-900 text-base">3. Scripture Texts &amp; Recitation Disclaimer</h3>
+                <p>
+                  Sanskrit verses, transliterations, English translations, and synthesized audio recitations are provided on an <em>&ldquo;as is&rdquo;</em> and <em>&ldquo;as available&rdquo;</em> basis for study and devotional reference. While care is taken for accuracy, traditional interpretations and automated pronunciation may vary across sources and voices.
+                </p>
+              </section>
+
+              <section className="space-y-1.5">
+                <h3 className="font-bold text-orange-900 text-base">4. Voluntary Contributions</h3>
+                <p>
+                  All scriptures and features on Veda Darshan are freely accessible. Any contribution made through the Donate modal is purely voluntary and non-refundable unless otherwise required by applicable law.
+                </p>
+              </section>
+
+              <section className="space-y-1.5">
+                <h3 className="font-bold text-orange-900 text-base">5. Intellectual Property</h3>
+                <p>
+                  Classical Vedic and Upanishadic scriptures belong to universal human heritage. The Veda Darshan website interface, source code, branding, and visual presentation are maintained by Veda Darshan, and third-party brand marks belong to their respective owners.
+                </p>
+              </section>
+
+              <section className="space-y-1.5">
+                <h3 className="font-bold text-orange-900 text-base">6. Limitation of Liability &amp; Updates</h3>
+                <p>
+                  Veda Darshan shall not be liable for temporary downtime, third-party service interruptions, or indirect damages arising from use of the site. We may update these Terms &amp; Conditions or our Privacy Policy from time to time; continued use after updates implies acceptance.
+                </p>
+              </section>
+            </>
+          )}
+        </div>
+
+        {/* Footer */}
+        <div className="p-4 sm:p-5 border-t border-orange-100 bg-orange-50/40 flex justify-end">
+          <button
+            type="button"
+            onClick={onClose}
+            className="px-6 py-2.5 rounded-xl bg-orange-600 hover:bg-orange-700 text-white font-bold text-sm transition-colors shadow-sm"
+          >
+            Close
+          </button>
+        </div>
+      </motion.div>
+    </div>
+  );
+}
+
 function AdminLoginModal({ isOpen, onClose, onLogin }: { isOpen: boolean, onClose: () => void, onLogin: () => void }) {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
@@ -511,17 +709,26 @@ function GitaApp() {
   const [showAdminLogin, setShowAdminLogin] = useState(false);
   const [verseError, setVerseError] = useState<string | null>(null);
   const [showDonateModal, setShowDonateModal] = useState(false);
+  const [legalModal, setLegalModal] = useState<LegalTab | null>(null);
   const [copiedLink, setCopiedLink] = useState(false);
 
   // Audio hook — reads the verse aloud with a resonant Hindi voice
   const { audioState, toggle: toggleAudio, stop: stopAudio } = useVerseAudio();
 
-  // Check for admin route & deep-linked verse route on hash change
+  // Check for admin route, legal modal hashes & deep-linked verse route on hash change
   useEffect(() => {
     const handleHashRoute = () => {
       const hash = window.location.hash;
       if (hash === '#admin') {
         setShowAdminLogin(true);
+        return;
+      }
+      if (hash === '#privacy') {
+        setLegalModal('privacy');
+        return;
+      }
+      if (hash === '#terms') {
+        setLegalModal('terms');
         return;
       }
       
@@ -545,7 +752,7 @@ function GitaApp() {
 
   // Synchronize URL hash & dynamic page title for SEO & sharing
   useEffect(() => {
-    if (window.location.hash !== '#admin') {
+    if (window.location.hash !== '#admin' && window.location.hash !== '#privacy' && window.location.hash !== '#terms') {
       window.history.replaceState(
         null,
         '',
@@ -1073,9 +1280,27 @@ function GitaApp() {
             Donate
           </button>
         </div>
-        <p className="text-center text-xs text-gray-400 mt-4">
-          © {new Date().getFullYear()} Veda Darshan · Made with devotion 🙏
-        </p>
+        <div className="mt-4 flex flex-col sm:flex-row items-center justify-center gap-2 sm:gap-4 text-xs text-gray-400">
+          <span>© {new Date().getFullYear()} Veda Darshan · Made with devotion 🙏</span>
+          <span className="hidden sm:inline text-gray-300">·</span>
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={() => setLegalModal('privacy')}
+              className="hover:text-orange-600 transition-colors hover:underline underline-offset-2 cursor-pointer"
+            >
+              Privacy Policy
+            </button>
+            <span className="text-gray-300">|</span>
+            <button
+              type="button"
+              onClick={() => setLegalModal('terms')}
+              className="hover:text-orange-600 transition-colors hover:underline underline-offset-2 cursor-pointer"
+            >
+              Terms &amp; Conditions
+            </button>
+          </div>
+        </div>
       </footer>
 
       {/* ── Donate Modal ── */}
@@ -1298,6 +1523,23 @@ function GitaApp() {
             history={userData?.history} 
             onClose={() => setShowHistoryModal(false)}
             onSelect={handleHistorySelect}
+          />
+        )}
+        {legalModal && (
+          <LegalModal
+            key="legal-modal"
+            activeTab={legalModal}
+            onTabChange={setLegalModal}
+            onClose={() => {
+              setLegalModal(null);
+              if (window.location.hash === '#privacy' || window.location.hash === '#terms') {
+                window.history.replaceState(
+                  null,
+                  '',
+                  `#/${currentScripture.id}/${currentSection}/${currentVerseNum}`
+                );
+              }
+            }}
           />
         )}
       </AnimatePresence>
